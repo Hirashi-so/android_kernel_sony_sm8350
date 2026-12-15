@@ -687,7 +687,11 @@ static int dsi_panel_set_aod_change(struct dsi_panel *panel, u32 bl_lvl)
 		return -EINVAL;
 	}
 
+#ifdef CONFIG_MACH_SONY_PDX217
+	if (bl_lvl <= panel->bl_config.bl_max_level)
+#else
 	if (bl_lvl < AOD_MODE_THRESHOLD)
+#endif
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_AOD_LOW);
 	else
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_AOD_HIGH);
@@ -4510,6 +4514,11 @@ int dsi_panel_set_lp1(struct dsi_panel *panel)
 	} else {
 		panel->spec_pdata->aod_mode = 1;
 		pr_notice("%s: set AOD mode ON\n", __func__);
+
+#ifdef CONFIG_MACH_SONY_PDX217
+		/* Restore the requested brightness after entering AOD. */
+		dsi_panel_set_aod_change(panel, dsi_panel_get_backlight(panel));
+#endif
 	}
 #else
 	if (rc)
