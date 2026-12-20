@@ -461,7 +461,7 @@ static int slg51000_i2c_probe(struct i2c_client *client,
 	struct device *dev = &client->dev;
 	struct slg51000 *chip;
 	int error, cs_gpio, ret;
-	struct regulator *cs;
+	struct regulator *cs, *vdd = NULL;
 
 	chip = devm_kzalloc(dev, sizeof(struct slg51000), GFP_KERNEL);
 	if (!chip)
@@ -485,12 +485,30 @@ static int slg51000_i2c_probe(struct i2c_client *client,
 		chip->chip_cs_pin = cs_gpio;
 	}
 
+	/* Supply VDD before asserting CS on boards that require it. */
+	if (dev->of_node && of_find_property(dev->of_node, "vdd-supply", NULL)) {
+		vdd = regulator_get(dev, "vdd");
+		if (IS_ERR(vdd))
+			return PTR_ERR(vdd);
+		ret = regulator_enable(vdd);
+		if (ret) {
+			dev_err(dev, "vdd enable failed %d\n", ret);
+			regulator_put(vdd);
+			return ret;
+		}
+		dev_info(dev, "VDD enabled for probe\n");
+	}
+
 	cs = regulator_get(dev, "cs");
+	if (IS_ERR(cs)) {
+		ret = PTR_ERR(cs);
+		goto disable_vdd;
+	}
 	if (cs) {
 		ret = regulator_enable(cs);
 		if (ret) {
 			dev_err(dev, "cs enable failed %d\n", ret);
-			return ret;
+			goto put_cs;
 		}
 	}
 
@@ -504,13 +522,14 @@ static int slg51000_i2c_probe(struct i2c_client *client,
 		error = PTR_ERR(chip->regmap);
 		dev_err(dev, "Failed to allocate register map: %d\n",
 			error);
-		return error;
+		ret = error;
+		goto disable_cs;
 	}
 
 	ret = slg51000_regulator_init(chip);
 	if (ret < 0) {
 		dev_err(chip->dev, "Failed to init regulator(%d)\n", ret);
-		return ret;
+		goto disable_cs;
 	}
 
 	slg51000_clear_fault_log(chip);
@@ -524,15 +543,24 @@ static int slg51000_i2c_probe(struct i2c_client *client,
 		if (ret != 0) {
 			dev_err(dev, "Failed to request IRQ: %d\n",
 				chip->chip_irq);
-			return ret;
+			goto disable_cs;
 		}
 	} else {
 		dev_warn(dev, "No IRQ configured\n");
 	}
 
-	if (cs) {
+	dev_info(dev, "SLG51000 regulator probe complete\n");
+
+disable_cs:
+	if (cs)
 		(void)regulator_disable(cs);
+put_cs:
+	if (cs)
 		regulator_put(cs);
+disable_vdd:
+	if (vdd) {
+		(void)regulator_disable(vdd);
+		regulator_put(vdd);
 	}
 
 	return ret;
