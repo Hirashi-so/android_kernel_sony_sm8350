@@ -745,3 +745,4 @@
 #include "charger-sagami-pdx217.dtsi"
 #include "sec_touchscreen_pdx215.dtsi"
 #include "usb-dp-sagami-pdx217.dtsi"
+#include "lahaina-sagami-pdx217-camera.dtsi"

@@ -1,0 +1,919 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+// Restore the camera wiring and power sequences from Sony 61.2.F.0.256.
+// Keep the stock module ABI isolated from the other Sagami devices.
+
+&cam_pmic0_cs {
+	regulator-name = "cam_pmic_cs0";
+};
+
+&soc {
+	pdx217_cam_pmic1_cs: cam_pmic1_cs {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_pmic1_cs";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&pm8350b_gpios 3 0>;
+		status = "ok";
+	};
+};
+
+&soc {
+	pdx217_cam_pmic2_cs: cam_pmic2_cs {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_pmic2_cs";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&pm8350b_gpios 4 0>;
+		status = "ok";
+	};
+};
+
+&soc {
+	pdx217_cam_pmic_vdd: cam_pmic_vdd {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_pmic_vdd";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&pm8350c_gpios 5 0>;
+		status = "ok";
+	};
+};
+
+&soc {
+	pdx217_cam_pmic2_vin5_vin6: cam_pmic2_vin5_vin6 {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_pmic2_vin5_vin6";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&pm8350c_gpios 3 0>;
+		status = "ok";
+	};
+};
+
+&soc {
+	pdx217_cam_isp_sys_clk: cam_isp_sys_clk {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_isp_sys_clk";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&tlmm 91 0>;
+		status = "ok";
+	};
+};
+
+&soc {
+	pdx217_cam_isp_72mhz_clk: cam_isp_72mhz_clk {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_isp_72mhz_clk";
+		startup-delay-us = <0>;
+		enable-active-high;
+		gpio = <&tlmm 131 0>;
+		status = "ok";
+	};
+};
+
+&qupv3_se2_i2c {
+	pdx217_dialog_pmic_1: slg51000@75 {
+		compatible = "dlg,slg51000";
+		reg = <0x75>;
+		cs-supply = <&pdx217_cam_pmic1_cs>;
+		vdd-supply = <&pdx217_cam_pmic_vdd>;
+		status = "ok";
+
+		regulators {
+			pdx217_slg51000_1_ldo1: ldo1 {
+				regulator-name = "slg51000_b_ldo1";
+				regulator-min-microvolt = <2400000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			pdx217_slg51000_1_ldo2: ldo2 {
+				regulator-name = "slg51000_b_ldo2";
+				regulator-min-microvolt = <2400000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			pdx217_slg51000_1_ldo3: ldo3 {
+				regulator-name = "slg51000_b_ldo3";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+
+			pdx217_slg51000_1_ldo4: ldo4 {
+				regulator-name = "slg51000_b_ldo4";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+
+			pdx217_slg51000_1_ldo5: ldo5 {
+				regulator-name = "slg51000_b_ldo5";
+				regulator-min-microvolt = <500000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			pdx217_slg51000_1_ldo6: ldo6 {
+				regulator-name = "slg51000_b_ldo6";
+				regulator-min-microvolt = <500000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			pdx217_slg51000_1_ldo7: ldo7 {
+				regulator-name = "slg51000_b_ldo7";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+		};
+	};
+};
+
+&qupv3_se15_i2c {
+	pdx217_dialog_pmic_2: slg51000@75 {
+		compatible = "dlg,slg51000";
+		reg = <0x75>;
+		cs-supply = <&pdx217_cam_pmic2_cs>;
+		vdd-supply = <&pdx217_cam_pmic_vdd>;
+		vin5-supply = <&pdx217_cam_pmic2_vin5_vin6>;
+		vin6-supply = <&pdx217_cam_pmic2_vin5_vin6>;
+		status = "ok";
+
+		regulators {
+			pdx217_slg51000_2_ldo1: ldo1 {
+				regulator-name = "slg51000_c_ldo1";
+				regulator-min-microvolt = <2400000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			pdx217_slg51000_2_ldo2: ldo2 {
+				regulator-name = "slg51000_c_ldo2";
+				regulator-min-microvolt = <2400000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			pdx217_slg51000_2_ldo3: ldo3 {
+				regulator-name = "slg51000_c_ldo3";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+
+			pdx217_slg51000_2_ldo4: ldo4 {
+				regulator-name = "slg51000_c_ldo4";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+
+			pdx217_slg51000_2_ldo5: ldo5 {
+				regulator-name = "slg51000_c_ldo5";
+				regulator-min-microvolt = <500000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			pdx217_slg51000_2_ldo6: ldo6 {
+				regulator-name = "slg51000_c_ldo6";
+				regulator-min-microvolt = <500000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			pdx217_slg51000_2_ldo7: ldo7 {
+				regulator-name = "slg51000_c_ldo7";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <3750000>;
+			};
+		};
+	};
+};
+
+&L1I {
+	regulator-max-microvolt = <1200000>;
+};
+
+&L4I {
+	regulator-max-microvolt = <3304000>;
+};
+
+&L5I {
+	regulator-max-microvolt = <2800000>;
+};
+
+&camera_subdev {
+	device_type = <3>;
+	status = "disabled";
+};
+
+&qupv3_se6_spi {
+	pinctrl-0 = <&sm_gpio_28 &sm_gpio_29 &sm_gpio_30 &sm_gpio_31>;
+	pinctrl-1 = <&pdx217_sm_gpio_28_suspend &pdx217_sm_gpio_29_suspend &pdx217_sm_gpio_30_suspend
+		&pdx217_sm_gpio_31_suspend>;
+	spi-max-frequency = <25000000>;
+	status = "ok";
+
+	pdx217_camera_flash_spi: camera_subdev@0 {
+		compatible = "sony,camera_subdev";
+		reg = <0x0>;
+		camera_id = <0>;
+		device_type = <2>;
+		bits_per_word = <8>;
+		max_rx_size = <512>;
+		max_tx_size = <512>;
+		spi-max-frequency = <25000000>;
+		spi-mode = <0>;
+		spi-cpol;
+		spi-cpha;
+	};
+};
+
+&qupv3_se7_spi {
+	pinctrl-0 = <&sm_gpio_32 &sm_gpio_33 &sm_gpio_34 &sm_gpio_35>;
+	pinctrl-1 = <&pdx217_sm_gpio_32_suspend &pdx217_sm_gpio_33_suspend &pdx217_sm_gpio_34_suspend
+		&pdx217_sm_gpio_35_suspend>;
+	spi-max-frequency = <8000000>;
+	status = "ok";
+
+	pdx217_camera_isp_spi: camera_subdev@1 {
+		compatible = "sony,camera_subdev";
+		reg = <0x0>;
+		camera_id = <0>;
+		device_type = <1>;
+		bits_per_word = <16>;
+		max_rx_size = <4096>;
+		max_tx_size = <32768>;
+		spi-max-frequency = <8000000>;
+		spi-mode = <0>;
+		spi-cpol;
+		spi-cpha;
+	};
+};
+
+&qupv3_se8_spi {
+	pinctrl-0 = <&sm_gpio_36 &sm_gpio_37 &sm_gpio_38 &sm_gpio_39>;
+	pinctrl-1 = <&pdx217_sm_gpio_36_suspend &pdx217_sm_gpio_37_suspend &pdx217_sm_gpio_38_suspend
+		&pdx217_sm_gpio_39_suspend>;
+	spi-max-frequency = <10000000>;
+	status = "okay";
+
+	pdx217_camera_ois_spi1: camera_subdev@2 {
+		compatible = "sony,camera_subdev";
+		reg = <0x0>;
+		camera_id = <1>;
+		device_type = <3>;
+		bits_per_word = <8>;
+		max_rx_size = <16>;
+		max_tx_size = <0>;
+		spi-max-frequency = <10000000>;
+		spi-cpol;
+	};
+};
+
+&qupv3_se19_spi {
+	pinctrl-0 = <&sm_gpio_76 &sm_gpio_77 &sm_gpio_78 &sm_gpio_79>;
+	pinctrl-1 = <&pdx217_sm_gpio_76_suspend &pdx217_sm_gpio_77_suspend &pdx217_sm_gpio_78_suspend
+		&pdx217_sm_gpio_79_suspend>;
+	spi-max-frequency = <10000000>;
+	status = "okay";
+
+	pdx217_camera_ois_spi0: camera_subdev@3 {
+		compatible = "sony,camera_subdev";
+		reg = <0x0>;
+		camera_id = <0>;
+		device_type = <3>;
+		bits_per_word = <8>;
+		max_rx_size = <16>;
+		max_tx_size = <0>;
+		spi-max-frequency = <10000000>;
+		spi-cpol;
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_28_suspend: sm_gpio_28_suspend {
+		mux {
+			pins = "gpio28";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio28";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_29_suspend: sm_gpio_29_suspend {
+		mux {
+			pins = "gpio29";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio29";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_30_suspend: sm_gpio_30_suspend {
+		mux {
+			pins = "gpio30";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio30";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_31_suspend: sm_gpio_31_suspend {
+		mux {
+			pins = "gpio31";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio31";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_32_suspend: sm_gpio_32_suspend {
+		mux {
+			pins = "gpio32";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio32";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_33_suspend: sm_gpio_33_suspend {
+		mux {
+			pins = "gpio33";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio33";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_34_suspend: sm_gpio_34_suspend {
+		mux {
+			pins = "gpio34";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio34";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_35_suspend: sm_gpio_35_suspend {
+		mux {
+			pins = "gpio35";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio35";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_36_suspend: sm_gpio_36_suspend {
+		mux {
+			pins = "gpio36";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio36";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_37_suspend: sm_gpio_37_suspend {
+		mux {
+			pins = "gpio37";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio37";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_38_suspend: sm_gpio_38_suspend {
+		mux {
+			pins = "gpio38";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio38";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_39_suspend: sm_gpio_39_suspend {
+		mux {
+			pins = "gpio39";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio39";
+			drive-strength = <2>;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_76_suspend: sm_gpio_76_suspend {
+		mux {
+			pins = "gpio76";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio76";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_77_suspend: sm_gpio_77_suspend {
+		mux {
+			pins = "gpio77";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio77";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_78_suspend: sm_gpio_78_suspend {
+		mux {
+			pins = "gpio78";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio78";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&tlmm {
+	pdx217_sm_gpio_79_suspend: sm_gpio_79_suspend {
+		mux {
+			pins = "gpio79";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio79";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&sm_gpio_119 {
+	mux {
+		function = "gpio";
+	};
+
+	config {
+		bias-pull-down;
+		input-enable;
+	};
+};
+
+&somc_pinctrl {
+	pinctrl-1 = <&sm_gpio_8 &sm_gpio_9 &sm_gpio_10 &sm_gpio_11 &sm_gpio_15 &pdx217_sm_gpio_28_suspend
+		&pdx217_sm_gpio_29_suspend &pdx217_sm_gpio_30_suspend &pdx217_sm_gpio_31_suspend &pdx217_sm_gpio_32_suspend
+		&pdx217_sm_gpio_33_suspend &pdx217_sm_gpio_34_suspend &pdx217_sm_gpio_35_suspend &pdx217_sm_gpio_36_suspend
+		&pdx217_sm_gpio_37_suspend &pdx217_sm_gpio_38_suspend &pdx217_sm_gpio_39_suspend &pdx217_sm_gpio_76_suspend
+		&pdx217_sm_gpio_77_suspend &pdx217_sm_gpio_78_suspend &pdx217_sm_gpio_79_suspend &sm_gpio_90 &sm_gpio_91
+		&sm_gpio_100 &sm_gpio_104 &sm_gpio_115 &sm_gpio_124 &sm_gpio_131 &sm_gpio_155 &sm_gpio_156 &sm_gpio_158
+		&sm_gpio_119>;
+};
+
+&pm8350b_gpio_2 {
+	/delete-property/ bias-high-impedance;
+	bias-disable;
+	input-enable;
+};
+
+&pmk8350_vadc {
+	sony_cam_back0_ext {
+		reg = <0x34b>;
+		label = "sony_cam_back0_ext";
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+	};
+};
+
+&pmk8350_adc_tm {
+	io-channels = <&pmk8350_vadc 324 &pmk8350_vadc 325 &pmk8350_vadc 326 &pmk8350_vadc 327 &pmk8350_vadc 328
+		&pmk8350_vadc 68 &pmk8350_vadc 843>;
+
+	sony_cam_back0_ext {
+		reg = <0x34b>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+	};
+};
+
+&thermal_zones {
+	sony_cam_back0_ext {
+		polling-delay-passive = <0>;
+		polling-delay = <0>;
+		thermal-governor = "user_space";
+		thermal-sensors = <&pmk8350_adc_tm 843>;
+		wake-capable-sensor;
+
+		trips {
+			active-config0 {
+				temperature = <125000>;
+				hysteresis = <1000>;
+				type = "passive";
+			};
+		};
+	};
+};
+
+&sony_camera_module_0 {
+	/delete-property/ module_names;
+	/delete-property/ cam-vreg-name;
+	/delete-property/ cam-vreg-type;
+	/delete-property/ cam-vreg-min-voltage;
+	/delete-property/ cam-vreg-max-voltage;
+	/delete-property/ cam-vreg-op-mode;
+	/delete-property/ slave_addr;
+	module_name = "SIP12BG0";
+	cam_vana-supply = <&pdx217_slg51000_2_ldo4>;
+	cam_vdig-supply = <&pdx217_slg51000_1_ldo5>;
+	cam_vaf-supply = <&pdx217_slg51000_1_ldo7>;
+	pinctrl-0 = <&sm_gpio_17 &sm_gpio_10 &sm_gpio_11 &sm_gpio_15 &sm_gpio_119>;
+	pinctrl-1 = <&sm_gpio_17 &sm_gpio_10 &sm_gpio_11 &sm_gpio_15 &sm_gpio_119>;
+	gpios = <&tlmm 17 0 &tlmm 10 0 &tlmm 11 0 &tlmm 15 0 &tlmm 119 0>;
+	gpio-req-tbl-num = <0 1 2 3 4>;
+	gpio-req-tbl-flags = <0 0 1 1 1>;
+	gpio-req-tbl-label =
+		"SONY_CAMERA_RESET",
+		"SONY_CAMERA_RESET2",
+		"SONY_CAMERA_SPI_READY",
+		"SONY_CAMERA_IDLE",
+		"SONY_CAMERA_SOF";
+	use_spi = <1>;
+	match_id = <0x0 0x0 0x0 0x0>;
+	cam_pmic_cs0-supply = <&pdx217_cam_pmic1_cs>;
+	cam_pmic_cs1-supply = <&pdx217_cam_pmic2_cs>;
+	cam_pmic_vdd0-supply = <&pdx217_cam_pmic_vdd>;
+	cam_isp1-supply = <&pdx217_slg51000_2_ldo6>;
+	cam_isp2-supply = <&pdx217_slg51000_2_ldo5>;
+	cam_isp3-supply = <&pdx217_slg51000_2_ldo3>;
+	cam_isp4-supply = <&pdx217_slg51000_2_ldo7>;
+	cam_isp5-supply = <&pdx217_slg51000_1_ldo1>;
+	cam_vdig3-supply = <&pdx217_slg51000_1_ldo6>;
+	cam_vdig2-supply = <&pdx217_slg51000_1_ldo3>;
+	cam_vdig4-supply = <&camera0_vana_vreg>;
+	cam_vmdr-supply = <&pdx217_slg51000_1_ldo4>;
+	cam_extio-supply = <&L7J>;
+	cam_clk2-supply = <&pdx217_cam_isp_sys_clk>;
+	cam_clk3-supply = <&pdx217_cam_isp_72mhz_clk>;
+	/delete-node/ SEM12BC2;
+
+	SIP12BG0 {
+		i2c_freq_mode = <3>;
+
+		power_off {
+			commands =
+				"gpio_reset2",
+				"gpio_reset",
+				"cam_clk3",
+				"cam_clk2",
+				"cam_vaf",
+				"cam_vmdr",
+				"cam_vdig4",
+				"cam_vana",
+				"cam_vdig3",
+				"cam_vdig2",
+				"cam_vdig",
+				"cam_isp5",
+				"cam_extio",
+				"cam_vio",
+				"cam_isp4",
+				"cam_isp3",
+				"cam_isp2",
+				"cam_isp1",
+				"pmic_cs1",
+				"pmic_cs0",
+				"pmic_vdd",
+				"cam_gyro",
+				"spi_set",
+				"exit";
+			gpio_reset2 = <16 0 0 0>;
+			gpio_reset = <7 0 0 0>;
+			cam_clk3 = <15 0xffffffff 0 0>;
+			cam_clk2 = <14 0xffffffff 0 0>;
+			cam_vaf = <3 0xffffffff 0 0>;
+			cam_vmdr = <6 0xffffffff 0 0>;
+			cam_vdig4 = <22 0xffffffff 0 0>;
+			cam_vana = <2 0xffffffff 0 0>;
+			cam_vdig2 = <20 0xffffffff 0 0>;
+			cam_vdig3 = <21 0xffffffff 0 0>;
+			cam_vdig = <0 0xffffffff 0 0>;
+			cam_isp5 = <54 0xffffffff 0 0>;
+			cam_extio = <60 0xffffffff 0 1000>;
+			cam_vio = <1 0xffffffff 0 1000>;
+			cam_isp4 = <53 0xffffffff 0 0>;
+			cam_isp3 = <52 0xffffffff 0 0>;
+			cam_isp2 = <51 0xffffffff 0 0>;
+			cam_isp1 = <50 0xffffffff 0 0>;
+			pmic_cs1 = <41 0xffffffff 0 0>;
+			pmic_cs0 = <40 0xffffffff 0 0>;
+			pmic_vdd = <43 0xffffffff 0 0>;
+			cam_gyro = <9 0xffffffff 0 0>;
+			spi_set = <17 0xffffffff 0 1000>;
+			exit = <99 0 0 0>;
+		};
+
+		power_on {
+			commands =
+				"spi_set",
+				"cam_gyro",
+				"pmic_vdd",
+				"pmic_cs0",
+				"pmic_cs1",
+				"cam_isp1",
+				"cam_isp2",
+				"cam_isp3",
+				"cam_isp4",
+				"cam_vio",
+				"cam_extio",
+				"cam_isp5",
+				"cam_vdig",
+				"cam_vdig2",
+				"cam_vdig3",
+				"cam_vana",
+				"cam_vdig4",
+				"cam_vmdr",
+				"cam_vaf",
+				"cam_clk2",
+				"cam_clk3",
+				"gpio_reset",
+				"gpio_reset2",
+				"exit";
+			spi_set = <17 0 0 1000>;
+			cam_gyro = <9 1800 0 1000>;
+			pmic_vdd = <43 0 0 3000>;
+			pmic_cs0 = <40 0 0 0>;
+			pmic_cs1 = <41 0 0 10000>;
+			cam_isp1 = <50 1050 0 0>;
+			cam_isp2 = <51 1030 0 10000>;
+			cam_isp3 = <52 1220 0 0>;
+			cam_isp4 = <53 1800 0 0>;
+			cam_vio = <1 1800 0 1000>;
+			cam_extio = <60 1864 0 1000>;
+			cam_isp5 = <54 3300 0 5000>;
+			cam_vdig = <0 1150 0 0>;
+			cam_vdig3 = <21 1100 0 0>;
+			cam_vdig2 = <20 1800 0 0>;
+			cam_vana = <2 3300 0 0>;
+			cam_vdig4 = <22 0 0 0>;
+			cam_vmdr = <6 1800 0 0>;
+			cam_vaf = <3 3300 0 0>;
+			cam_clk2 = <14 0 0 0>;
+			cam_clk3 = <15 0 0 5000>;
+			gpio_reset = <7 1 0 1000>;
+			gpio_reset2 = <16 1 0 10000>;
+			exit = <99 0 0 0>;
+		};
+	};
+};
+
+&sony_camera_module_1 {
+	/delete-property/ module_names;
+	/delete-property/ cam-vreg-name;
+	/delete-property/ cam-vreg-type;
+	/delete-property/ cam-vreg-min-voltage;
+	/delete-property/ cam-vreg-max-voltage;
+	/delete-property/ cam-vreg-op-mode;
+	/delete-property/ slave_addr;
+	module_name = "SEM12BS9";
+	match_id = <0x20 0x16 0x2 0x663>;
+	/delete-node/ LGI12BS0;
+
+	SEM12BS9 {
+		i2c_freq_mode = <3>;
+
+		power_off {
+			commands =
+				"gpio_reset",
+				"cam_clk",
+				"cam_vaf",
+				"cam_vdig",
+				"cam_vana",
+				"cam_vio",
+				"exit";
+			gpio_reset = <7 0 0 5000>;
+			cam_clk = <5 0xffffffff 0 0>;
+			cam_vaf = <3 0xffffffff 0 0>;
+			cam_vdig = <0 0xffffffff 0 0>;
+			cam_vana = <2 0xffffffff 0 0>;
+			cam_vio = <1 0xffffffff 0 1000>;
+			exit = <99 0 0 0>;
+		};
+
+		power_on {
+			commands =
+				"cam_vio",
+				"cam_vana",
+				"cam_vdig",
+				"cam_vaf",
+				"cam_clk",
+				"gpio_reset",
+				"exit";
+			cam_vio = <1 1864 0 1000>;
+			cam_vana = <2 0 0 3000>;
+			cam_vdig = <0 1056 0 3000>;
+			cam_vaf = <3 2800 0 10000>;
+			cam_clk = <5 24000000 0 1000>;
+			gpio_reset = <7 1 0 1000>;
+			exit = <99 0 0 0>;
+		};
+	};
+};
+
+&sony_camera_module_2 {
+	/delete-property/ module_names;
+	/delete-property/ cam-vreg-name;
+	/delete-property/ cam-vreg-type;
+	/delete-property/ cam-vreg-min-voltage;
+	/delete-property/ cam-vreg-max-voltage;
+	/delete-property/ cam-vreg-op-mode;
+	/delete-property/ slave_addr;
+	module_name = "SUN08BS0";
+	match_id = <0x20 0x19 0x1 0x9>;
+};
+
+&sony_camera_module_3 {
+	/delete-property/ module_names;
+	/delete-property/ cam-vreg-name;
+	/delete-property/ cam-vreg-type;
+	/delete-property/ cam-vreg-min-voltage;
+	/delete-property/ cam-vreg-max-voltage;
+	/delete-property/ cam-vreg-op-mode;
+	/delete-property/ slave_addr;
+	module_name = "SEM12BS8";
+	cam_vaf-supply = <&L5I>;
+	match_id = <0x20 0x16 0x2 0x363>;
+	/delete-node/ SEM12BS7;
+
+	SEM12BS8 {
+		i2c_freq_mode = <3>;
+
+		power_off {
+			commands =
+				"cam_clk",
+				"gpio_reset",
+				"cam_vaf",
+				"cam_vdig",
+				"cam_vana",
+				"cam_vio",
+				"exit";
+			cam_clk = <5 0xffffffff 0 1000>;
+			gpio_reset = <7 0 0 1000>;
+			cam_vaf = <3 0xffffffff 0 1000>;
+			cam_vdig = <0 0xffffffff 0 1000>;
+			cam_vana = <2 0xffffffff 0 1000>;
+			cam_vio = <1 0xffffffff 0 1000>;
+			exit = <99 0 0 0>;
+		};
+
+		power_on {
+			commands =
+				"cam_vio",
+				"cam_vana",
+				"cam_vdig",
+				"cam_vaf",
+				"gpio_reset",
+				"cam_clk",
+				"exit";
+			cam_vio = <1 1800 0 1000>;
+			cam_vana = <2 0 0 1000>;
+			cam_vdig = <0 1056 0 1000>;
+			cam_vaf = <3 2800 0 13500>;
+			gpio_reset = <7 1 0 500>;
+			cam_clk = <5 24000000 0 10000>;
+			exit = <99 0 0 0>;
+		};
+	};
+};
+
+&sony_camera_module_4 {
+	/delete-property/ module_names;
+	/delete-property/ cam_pmic0-supply;
+	/delete-property/ pmic_vin-supply;
+	/delete-property/ cam-vreg-name;
+	/delete-property/ cam-vreg-type;
+	/delete-property/ cam-vreg-min-voltage;
+	/delete-property/ cam-vreg-max-voltage;
+	/delete-property/ cam-vreg-op-mode;
+	/delete-property/ slave_addr;
+	status = "ok";
+	module_name = "SUNHQCN1";
+	cam_vmdr-supply = <&L4I>;
+	cam_vana-supply = <&L3I>;
+	cam_vdig-supply = <&L1I>;
+	match_id = <0x34 0x1 0x1 0x31>;
+
+	SUNHQCN1 {
+		power_off {
+			commands =
+				"gpio_reset",
+				"cam_clk",
+				"cam_vdig",
+				"cam_vana",
+				"cam_vmdr",
+				"cam_vio",
+				"exit";
+		};
+
+		power_on {
+			commands =
+				"cam_vio",
+				"cam_vmdr",
+				"cam_vana",
+				"cam_vdig",
+				"cam_clk",
+				"gpio_reset",
+				"exit";
+			cam_vmdr = <6 3296 0 0>;
+			cam_vana = <2 2696 0 0>;
+		};
+	};
+};
