@@ -10,4 +10,10 @@ ccflags-y += -I$(srctree)/techpack/camera/drivers/cam_sensor_module/cam_sensor_u
 ccflags-y += -I$(srctree)/techpack/camera/drivers/cam_smmu
 ccflags-y += -I$(srctree)/techpack/camera/drivers/cam_req_mgr
 ccflags-y += -DCONFIG_SPECTRA_CAMERA=y
+ifneq ($(filter y,$(CONFIG_MACH_SONY_PDX217) $(CONFIG_MACH_SONY_PDX217_ETS) $(CONFIG_MACH_SONY_PDX217_J)),)
+sony_camera-y := sony_camera_pdx217.o
+else
+sony_camera-y := sony_camera_legacy.o
+endif
+
 obj-m += sony_camera.o
