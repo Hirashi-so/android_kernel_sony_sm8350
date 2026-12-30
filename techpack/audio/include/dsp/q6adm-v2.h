@@ -240,6 +240,7 @@ int adm_set_custom_chmix_cfg(int port_id, int copp_idx,
 				 int stream_type);
 int adm_swap_speaker_channels(int port_id, int copp_idx, int sample_rate,
 				bool spk_swap);
+int adm_set_speaker_stereo_rotation(int port_id, int copp_idx, bool reverse);
 int adm_programable_channel_mixer(int port_id, int copp_idx, int session_id,
 			int session_type,
 			struct msm_pcm_channel_mixer *ch_mixer,

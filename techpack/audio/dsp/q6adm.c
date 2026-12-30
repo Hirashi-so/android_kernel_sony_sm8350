@@ -5705,6 +5705,81 @@ int adm_swap_speaker_channels(int port_id, int copp_idx,
 }
 EXPORT_SYMBOL(adm_swap_speaker_channels);
 
+/* Apply only the logical stereo mapping, preserving the running COPP format and gain. */
+int adm_set_speaker_stereo_rotation(int port_id, int copp_idx, bool reverse)
+{
+	struct audproc_mfc_param_media_fmt format;
+	struct audproc_volume_ctrl_master_gain gain;
+	struct param_hdr_v3 format_hdr = { 0 }, gain_hdr = { 0 };
+	int port_idx, ret, restore_ret;
+	u16 left = reverse ? PCM_CHANNEL_FR : PCM_CHANNEL_FL;
+	u16 right = reverse ? PCM_CHANNEL_FL : PCM_CHANNEL_FR;
+
+	port_id = q6audio_convert_virtual_to_portid(port_id);
+	port_idx = adm_validate_and_get_port_index(port_id);
+	if (port_idx < 0 || port_idx >= AFE_MAX_PORTS ||
+	    copp_idx < 0 || copp_idx >= MAX_COPPS_PER_PORT)
+		return -EINVAL;
+	if (atomic_read(&this_adm.copp.channels[port_idx][copp_idx]) != 2)
+		return 0;
+
+	memset(&format, 0, sizeof(format));
+	format_hdr.module_id = AUDPROC_MODULE_ID_MFC;
+	format_hdr.instance_id = INSTANCE_ID_0;
+	format_hdr.param_id = AUDPROC_PARAM_ID_MFC_OUTPUT_MEDIA_FORMAT;
+	format_hdr.param_size = sizeof(format);
+	ret = adm_get_pp_params(port_id, copp_idx, ADM_CLIENT_ID_DEFAULT, NULL,
+			       &format_hdr, (u8 *)&format);
+	if (ret || format.num_channels != 2 || !format.sampling_rate ||
+	    (format.bits_per_sample != 16 && format.bits_per_sample != 24 &&
+	     format.bits_per_sample != 32) ||
+	    !((format.channel_type[0] == PCM_CHANNEL_FL &&
+	       format.channel_type[1] == PCM_CHANNEL_FR) ||
+	      (format.channel_type[0] == PCM_CHANNEL_FR &&
+	       format.channel_type[1] == PCM_CHANNEL_FL))) {
+		pr_warn("%s: MFC readback unavailable for port %#x copp %d (%d)\n",
+			__func__, port_id, copp_idx, ret);
+		return ret < 0 ? ret : -EOPNOTSUPP;
+	}
+	if (format.channel_type[0] == left && format.channel_type[1] == right)
+		return 0;
+
+	/* Read the live processing gain instead of overwriting it with unity. */
+	memset(&gain, 0xff, sizeof(gain));
+	gain_hdr.module_id = AUDPROC_MODULE_ID_VOL_CTRL;
+	gain_hdr.instance_id = INSTANCE_ID_0;
+	gain_hdr.param_id = AUDPROC_PARAM_ID_VOL_CTRL_MASTER_GAIN;
+	gain_hdr.param_size = sizeof(gain);
+	ret = adm_get_pp_params(port_id, copp_idx, ADM_CLIENT_ID_DEFAULT, NULL,
+			       &gain_hdr, (u8 *)&gain);
+	if (ret || gain.master_gain == 0xffff) {
+		pr_warn("%s: gain readback unavailable for port %#x copp %d (%d)\n",
+			__func__, port_id, copp_idx, ret);
+		return ret < 0 ? ret : -EOPNOTSUPP;
+	}
+
+	/* Keep the native pop suppression while restoring the exact prior gain. */
+	ret = adm_set_volume(port_id, copp_idx, 0);
+	if (ret)
+		return ret;
+	msleep(50);
+	format.channel_type[0] = left;
+	format.channel_type[1] = right;
+	ret = adm_pack_and_set_one_pp_param(port_id, copp_idx, format_hdr,
+					    (u8 *)&format);
+	restore_ret = adm_set_volume(port_id, copp_idx, gain.master_gain);
+	if (ret || restore_ret) {
+		pr_err("%s: port %#x copp %d map=%d restore=%d\n",
+		       __func__, port_id, copp_idx, ret, restore_ret);
+		return ret ? ret : restore_ret;
+	}
+	pr_info("%s: port %#x copp %d reverse=%d rate=%u width=%u gain=%u\n",
+		__func__, port_id, copp_idx, reverse, (unsigned int)format.sampling_rate,
+		(unsigned int)format.bits_per_sample, (unsigned int)gain.master_gain);
+	return 0;
+}
+EXPORT_SYMBOL(adm_set_speaker_stereo_rotation);
+
 /**
  * adm_set_sound_focus -
  *       Update sound focus info

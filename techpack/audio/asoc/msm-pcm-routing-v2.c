@@ -48,6 +48,7 @@
 #include <linux/bitops.h>
 #include <linux/mutex.h>
 #include <linux/of_device.h>
+#include <linux/of.h>
 #include <linux/slab.h>
 #include <sound/core.h>
 #include <sound/soc.h>
@@ -42990,6 +42991,39 @@ static int msm_routing_stereo_channel_reverse_control_get(
 	return 0;
 }
 
+/* Scope rotation to the stereo loudspeaker backend of Xperia PRO-I. */
+static int pdx217_stereo_rotation_put(bool reverse)
+{
+	const int be = MSM_BACKEND_DAI_SENARY_MI2S_RX;
+	unsigned long handled = 0, copp;
+	int i, idx, rc, ret = 0;
+
+	mutex_lock(&routing_lock);
+	if (msm_bedais[be].port_id != AFE_PORT_ID_SENARY_MI2S_RX) {
+		ret = -EINVAL;
+		goto done;
+	}
+	if (!msm_bedais[be].active)
+		goto done;
+
+	for_each_set_bit(i, &msm_bedais[be].fe_sessions[0],
+			MSM_FRONTEND_DAI_MM_SIZE) {
+		copp = session_copp_map[i][SESSION_TYPE_RX][be] & ~handled;
+		for_each_set_bit(idx, &copp, MAX_COPPS_PER_PORT) {
+			set_bit(idx, &handled);
+			rc = adm_set_speaker_stereo_rotation(
+				msm_bedais[be].port_id, idx, reverse);
+			if (rc && !ret)
+				ret = rc;
+		}
+	}
+done:
+	if (!ret)
+		swap_ch = reverse;
+	mutex_unlock(&routing_lock);
+	return ret;
+}
+
 static int msm_routing_stereo_channel_reverse_control_put(
 			struct snd_kcontrol *kcontrol,
 			struct snd_ctl_elem_value *ucontrol)
@@ -43000,6 +43034,10 @@ static int msm_routing_stereo_channel_reverse_control_put(
 
 	pr_debug("%s Swap channel value:%ld\n", __func__,
 				ucontrol->value.integer.value[0]);
+
+	if (of_machine_is_compatible("somc,pdx217-generic") ||
+	    of_machine_is_compatible("somc,pdx217-panel214"))
+		return pdx217_stereo_rotation_put(!!ucontrol->value.integer.value[0]);
 
 	swap_ch = ucontrol->value.integer.value[0];
 
