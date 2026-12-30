@@ -258,49 +258,50 @@ static int cs35l41_dsp_load_ev(struct snd_soc_dapm_widget *w,
 		snd_soc_dapm_to_component(w->dapm);
 	struct cs35l41_private *cs35l41 =
 		snd_soc_component_get_drvdata(component);
-	enum cs35l41_cspl_mboxcmd mboxcmd = CSPL_MBOX_CMD_NONE;
-	enum cs35l41_cspl_mboxstate fw_status = CSPL_MBOX_STS_RUNNING;
-	int ret = 0;
+	enum cs35l41_cspl_mboxcmd mboxcmd;
+	unsigned int fw_status;
+	int ret;
 
-	switch (event) {
-	case SND_SOC_DAPM_POST_PMU:
-		if (cs35l41->halo_booted == false) {
-			wm_adsp_event(w, kcontrol, event);
-			cs35l41->halo_booted = true;
-		}
+	if (event != SND_SOC_DAPM_POST_PMU)
+		return 0;
 
-		if (cs35l41->dsp.running) {
-			regmap_read(cs35l41->regmap, CS35L41_DSP_MBOX_2,
-				    (unsigned int *)&fw_status);
-			switch (fw_status) {
-			case CSPL_MBOX_STS_RDY_FOR_REINIT:
-				mboxcmd = CSPL_MBOX_CMD_REINIT;
-				break;
-			case CSPL_MBOX_STS_PAUSED:
-				mboxcmd = CSPL_MBOX_CMD_RESUME;
-				break;
-			case CSPL_MBOX_STS_RUNNING:
-				/*
-				 * First time playing audio
-				 * means fw_status is running
-				 */
-				mboxcmd = CSPL_MBOX_CMD_RESUME;
-				break;
-			default:
-				dev_err(cs35l41->dev,
-					"Firmware status is invalid(%u)\n",
-					fw_status);
-				break;
-			}
-			ret = cs35l41_set_csplmboxcmd(cs35l41, mboxcmd);
-			(void)ret;
+	if (!cs35l41->halo_booted) {
+		ret = wm_adsp_event(w, kcontrol, event);
+		if (ret) {
+			dev_err(cs35l41->dev, "DSP start failed: %d\n", ret);
+			return ret;
 		}
-		break;
-	default:
-		break;
+		cs35l41->halo_booted = true;
 	}
 
-	return 0;
+	if (!cs35l41->dsp.running) {
+		dev_err(cs35l41->dev, "DSP is not running on power-up\n");
+		return -EIO;
+	}
+
+	ret = regmap_read(cs35l41->regmap, CS35L41_DSP_MBOX_2,
+			  &fw_status);
+	if (ret) {
+		dev_err(cs35l41->dev, "DSP status read failed: %d\n", ret);
+		return ret;
+	}
+
+	switch (fw_status) {
+	case CSPL_MBOX_STS_RDY_FOR_REINIT:
+		mboxcmd = CSPL_MBOX_CMD_REINIT;
+		break;
+	case CSPL_MBOX_STS_PAUSED:
+	case CSPL_MBOX_STS_RUNNING:
+		/* Preserve the vendor firmware's initial RESUME handshake. */
+		mboxcmd = CSPL_MBOX_CMD_RESUME;
+		break;
+	default:
+		dev_err(cs35l41->dev, "Firmware status is invalid(%u)\n",
+			fw_status);
+		return -EIO;
+	}
+
+	return cs35l41_set_csplmboxcmd(cs35l41, mboxcmd);
 }
 
 static int cs35l41_halo_booted_get(struct snd_kcontrol *kcontrol,
@@ -842,70 +843,95 @@ static bool cs35l41_is_csplmboxsts_correct(enum cs35l41_cspl_mboxcmd cmd,
 static int cs35l41_set_csplmboxcmd(struct cs35l41_private *cs35l41,
 				   enum cs35l41_cspl_mboxcmd cmd)
 {
-	int ret = 0;
+	int ret, mask_ret, status_ret, last_read_error = 0;
 	unsigned int sts, i;
-	bool ack = false;
+	bool ack = false, irq_read_ok = false;
+	const char *phase = "clear DSP IRQ";
 
-	/* Reset DSP sticky bit */
-	regmap_write(cs35l41->regmap, CS35L41_IRQ2_STATUS2,
-		     1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT);
+	ret = regmap_write(cs35l41->regmap, CS35L41_IRQ2_STATUS2,
+			   1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT);
+	if (ret)
+		goto fail;
 
-	/* Reset AP sticky bit */
-	regmap_write(cs35l41->regmap, CS35L41_IRQ1_STATUS2,
-		     1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT);
+	phase = "clear AP IRQ";
+	ret = regmap_write(cs35l41->regmap, CS35L41_IRQ1_STATUS2,
+			   1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT);
+	if (ret)
+		goto fail;
 
-	/*
-	 * Set mailbox cmd
-	 */
-	/* Unmask DSP INT */
-	regmap_update_bits(cs35l41->regmap, CS35L41_IRQ2_MASK2,
-			   1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT, 0);
-	regmap_write(cs35l41->regmap, CS35L41_CSPL_MBOX_CMD_DRV, cmd);
+	phase = "unmask DSP IRQ";
+	ret = regmap_update_bits(cs35l41->regmap, CS35L41_IRQ2_MASK2,
+				 1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT, 0);
+	if (ret)
+		goto mask_irq;
 
-	/* Poll for DSP ACK */
+	phase = "write command";
+	ret = regmap_write(cs35l41->regmap, CS35L41_CSPL_MBOX_CMD_DRV, cmd);
+	if (ret)
+		goto mask_irq;
+
+	/* Keep the vendor acknowledgement window unchanged. */
+	phase = "wait ACK";
 	for (i = 0; i < 5; i++) {
 		usleep_range(1000, 1010);
-		ret = regmap_read(cs35l41->regmap, CS35L41_IRQ1_STATUS2, &sts);
-		if (ret < 0) {
-			dev_err(cs35l41->dev, "regmap_read failed (%d)\n", ret);
+		status_ret = regmap_read(cs35l41->regmap, CS35L41_IRQ1_STATUS2,
+					 &sts);
+		if (status_ret) {
+			last_read_error = status_ret;
 			continue;
 		}
-		if (sts & (1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT)) {
-			dev_dbg(cs35l41->dev,
-				"%u: Received ACK in EINT for mbox cmd (%d)\n",
-				i, cmd);
-			regmap_write(cs35l41->regmap, CS35L41_IRQ1_STATUS2,
-			     1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT);
-			ack = true;
-			break;
+		irq_read_ok = true;
+		if (!(sts & (1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT)))
+			continue;
+
+		ack = true;
+		phase = "clear ACK";
+		ret = regmap_write(cs35l41->regmap, CS35L41_IRQ1_STATUS2,
+				   1 << CS35L41_CSPL_MBOX_CMD_FW_SHIFT);
+		break;
+	}
+	if (!ack)
+		ret = irq_read_ok ? -ETIMEDOUT : last_read_error;
+
+mask_irq:
+	/* Restore the interrupt mask on both success and failure. */
+	mask_ret = regmap_update_bits(cs35l41->regmap, CS35L41_IRQ2_MASK2,
+				      1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT,
+				      1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT);
+	if (mask_ret) {
+		dev_err(cs35l41->dev, "DSP mailbox IRQ mask failed: %d\n",
+			mask_ret);
+		if (!ret) {
+			phase = "mask DSP IRQ";
+			ret = mask_ret;
 		}
 	}
 
-	if (!ack) {
-		dev_err(cs35l41->dev,
-			"Timeout waiting for DSP to set mbox cmd\n");
-		ret = -ETIMEDOUT;
+	/* The final state is diagnostic when an earlier operation failed. */
+	status_ret = regmap_read(cs35l41->regmap, CS35L41_CSPL_MBOX_STS,
+				 &sts);
+	if (status_ret) {
+		dev_err(cs35l41->dev, "DSP mailbox state read failed: %d\n",
+			status_ret);
+		if (!ret) {
+			phase = "read final state";
+			ret = status_ret;
+		}
+	} else if (!cs35l41_is_csplmboxsts_correct(cmd,
+						  (enum cs35l41_cspl_mboxstate)sts)) {
+		dev_err(cs35l41->dev, "DSP mailbox unexpected state cmd=%u sts=%u\n",
+			cmd, sts);
+		if (!ret) {
+			phase = "validate final state";
+			ret = -ENOMSG;
+		}
 	}
+	if (!ret)
+		return 0;
 
-	/* Mask DSP INT */
-	regmap_update_bits(cs35l41->regmap, CS35L41_IRQ2_MASK2,
-			   1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT,
-			   1 << CS35L41_CSPL_MBOX_CMD_DRV_SHIFT);
-
-	if (regmap_read(cs35l41->regmap,
-			CS35L41_CSPL_MBOX_STS, &sts) < 0) {
-		dev_err(cs35l41->dev, "Failed to read %u\n",
-			CS35L41_CSPL_MBOX_STS);
-		ret = -EACCES;
-	}
-
-	if (!cs35l41_is_csplmboxsts_correct(cmd,
-					    (enum cs35l41_cspl_mboxstate)sts)) {
-		dev_err(cs35l41->dev,
-			"Failed to set mailbox(cmd: %u, sts: %u)\n", cmd, sts);
-		ret = -ENOMSG;
-	}
-
+fail:
+	dev_err(cs35l41->dev, "DSP mailbox failed: cmd=%u phase=%s ack=%u err=%d\n",
+		cmd, phase, ack, ret);
 	return ret;
 }
 
